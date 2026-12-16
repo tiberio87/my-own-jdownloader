@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { androidBridge, inApp } from './appBridge'
+import { androidBridge, appHas } from './appBridge'
 import { askConfirm } from './confirm'
 
 // Click'n'Load on the phone (Android app only): websites send their links to "a JDownloader on this device". The app answers
@@ -28,7 +28,7 @@ Android shows a permanent notification while it runs, and it uses a little batte
 </script>
 
 <template>
-  <button v-if="inApp" type="button" class="cnl" :class="{ on }" :title="on ? 'Click\'n\'Load is on (click to switch off)' : 'Click\'n\'Load is off (click to switch on)'" :aria-label="on ? 'Switch Click\'n\'Load off' : 'Switch Click\'n\'Load on'" @click="click">
+  <button v-if="appHas('cnl')" type="button" class="cnl" :class="{ on }" :title="on ? 'Click\'n\'Load is on (click to switch off)' : 'Click\'n\'Load is off (click to switch on)'" :aria-label="on ? 'Switch Click\'n\'Load off' : 'Switch Click\'n\'Load on'" @click="click">
     <span class="icon" aria-hidden="true"><span class="logo" /><span v-if="!on" class="strike" /></span>
   </button>
 </template>

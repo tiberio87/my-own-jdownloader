@@ -18,6 +18,7 @@
 - [Talking to the MyJDownloader API](#talking-to-the-myjdownloader-api)
 - [Distributing the extension and the app](#distributing-the-extension-and-the-app)
 - [Android app](#android-app)
+- [iOS app](#ios-app)
 - [Testing](#testing)
 - [Development](#development)
 
@@ -331,7 +332,8 @@ the app only shows what the backend serves.
 | `BootReceiver.kt` | Starts the service after a restart |
 | `Updater.kt` | Self-update: asks `/api/app`, downloads the APK, checks the SHA-256, hands it to Android's installer (`UpdateReceiver` gets the result); state is announced as `android-state` |
 
-**The bridge.** The page gets `window.Android`; its typed shape is `frontend/src/appBridge.ts`, the implementation `UiBridge` in `MainActivity.kt`.
+**The bridge.** The page gets `window.Android`; its typed shape is `frontend/src/appBridge.ts`, the implementation `UiBridge` in `MainActivity.kt`
+(the iOS app hands over the same object, see below).
 Every method first checks that the page comes from the backend's own address (`trusted()`); other sites never load in this WebView (they open
 in the browser). The solver WebView loads hoster pages and gets only its own `Solver` object. State that changes on the phone (permission,
 switches, lock) is announced with the window event `android-state`; the page reads it again, it keeps no copy. The settings group "App"
@@ -346,6 +348,84 @@ Things to know:
 - The manifest allows clear-text http: the backend usually has no certificate.
 - Settings pages for the phone: list and page per section (`SettingsView.vue`, the anchor is `#settings` and `#settings/<section>`), the shared
   styles of the app pages are in `appSettings.css`, the switch is `input.switch` / `label.check` in `global.css`.
+
+## iOS app
+
+`ios/` is a small Swift app (UIKit + SwiftUI, no libraries, iOS 17+) around the web UI, the counterpart of the Android app with less in it:
+the interface, the setup and error screens, Basic auth, the app lock (Face ID / passcode, and a cover in the app switcher), a
+**share extension** that sends shared links to the linkgrabber, and a **Safari extension** for Click'n'Load. Token captchas, notifications
+and self-update are left out for now (iOS runs nothing in the background the way the Android service does, and updates come through
+TestFlight / the App Store).
+
+It needs a Mac with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`): the Xcode project is generated from
+`ios/project.yml` and not committed.
+
+```sh
+ios/build.sh             # simulator build
+ios/build.sh device      # signed build, installed on the connected iPhone (unlocked, Developer Mode on)
+ios/build.sh archive     # .ipa for TestFlight / App Store in ios/dist/ (needs the app in App Store Connect)
+```
+
+Signing is automatic. `ios/Local.xcconfig` (not committed; `build.sh` writes it from your "Apple Development" certificate) holds
+`DEVELOPMENT_TEAM` and, if `app.myownjd` is taken for your team, another `APP_BUNDLE_ID`. Xcode has to be signed in to that account so
+`-allowProvisioningUpdates` can make the profiles. The version is the file `VERSION`, the build number the minutes since 1970.
+
+For development, a debug build in the simulator skips the setup screen with
+`SIMCTL_CHILD_MYOWNJD_URL=http://localhost:3000 SIMCTL_CHILD_MYOWNJD_PASSWORD=… xcrun simctl launch booted app.myownjd`
+(`SIMCTL_CHILD_MYOWNJD_SIGNIN=https://id.example.org:443` for a sign-in page), and the web view
+can be inspected with Safari's Develop menu.
+
+| File (`ios/`) | Job |
+| --- | --- |
+| `Shared/Config.swift`, `Shared/Api.swift` | Connection data and the sign-in session in the keychain (an access group the extension shares), the app's own switches; calls to the backend with Basic auth or the session cookies |
+| `Shared/Theme.swift` | Look of the native screens: colours, the drifting background, logo and buttons |
+| `App/AppDelegate.swift` | Scene: the main window, and above it the lock screen and the app-switcher cover as windows of their own |
+| `App/RootViewController.swift` | Setup (first start, "Change connection") or the interface; the error page |
+| `App/WebViewController.swift` | WKWebView of the UI: Basic auth, other sites to Safari, downloads to the share sheet, no zoom, status bar strip in the page's colour |
+| `App/Bridge.swift` | `window.Android` for the page |
+| `App/Lock.swift` | App lock (LocalAuthentication), lock screen and cover |
+| `ShareExtension/ShareViewController.swift` | Share target: sends to the chosen device, or lets the user pick one ("ask every time") |
+| `SafariExtension/` | Click'n'Load in Safari: manifest and background script; `SafariWebExtensionHandler.swift` sends to the backend |
+| `tools/safari-resources.sh` | Build phase: copies the Click'n'Load files of `extension/` into the Safari extension |
+| `tools/make-icon.sh` | Renders the app icon from `frontend/public/logo.svg` |
+
+**The bridge on iOS.** WKWebView only has asynchronous messages, but the page calls the bridge synchronously. The one synchronous way out of
+a WKWebView is `window.prompt()`: the script in `Bridge.swift` defines `window.Android` with the same methods as on Android and sends each
+call through a prompt with a marker, which `WebViewController` answers from `Bridge.handle()`. As on Android, every call checks that it
+comes from the main frame of the backend's own address. `platform()` answers `'ios'` and `features()` the list of what the app can do
+(`links`, `lock`); `appHas()` in `appBridge.ts` hides the rest (bell, Click'n'Load button, settings sections, the in-app solver; Click'n'Load
+comes from the Safari extension, which the app cannot switch). The Android app
+has neither method and can do everything. With a backend whose interface predates this the app still works, but shows the
+Android-only switches, which then do nothing.
+
+**Behind a sign-in page.** A backend can sit behind an OIDC proxy instead of (or besides) `UI_PASSWORD`, e.g. Envoy Gateway with Pocket ID:
+every request without its session cookie is redirected to the identity provider. The app recognises that: the setup check sees the
+redirect (`ApiClient.check` never follows redirects, so the login page cannot pass for the backend), and while the interface loads the web
+view follows the backend to the page of another address and keeps it as the sign-in origin (`Config.signInOrigin`). The user signs in there,
+inside the app; links to any other address still open in Safari. The web view's cookies of the backend and the sign-in page go to the
+keychain, and the share extension starts from them: it walks through the sign-in page once (which lets it pass while its own session
+lasts) and asks the user to open the app if it does not. Back in the front with an expired session, the interface loads again.
+
+Passkeys on that page work in a web view only if the app is associated with its domain: `SIGN_IN_DOMAINS = id.example.org` in
+`ios/Local.xcconfig` (`build.sh` adds `webcredentials:` entries to the entitlements, which also makes Xcode register an explicit App ID with
+Associated Domains), and the domain serves `/.well-known/apple-app-site-association` with
+`{"webcredentials":{"apps":["<team id>.<bundle id>"]}}` as `application/json`, without redirects, reachable by Apple's CDN.
+
+**Click'n'Load in Safari.** The Android app answers websites on `127.0.0.1:9666` with a server in its background service; an iOS app is
+suspended while Safari is in front, so nothing could answer there. The app ships a Safari web extension instead (iOS 18+, for content
+scripts in the page's own world), turned on once in Settings → Apps → Safari → Extensions (allowed on all websites). It runs the same page
+scripts as the desktop extension, taken from `extension/` at build time (`tools/safari-resources.sh`): `cnl-main.js` catches what a page
+sends to the "local JDownloader", `cnl-bridge.js` shows the result card (and the device choice for "ask every time"), and
+`jdcheck-main.js` sets `window.jdownloader` (the request for `jdcheck.js` may be blocked as mixed content before the redirect rule sees it).
+Its `background.js` passes the links on with `browser.runtime.sendNativeMessage` to `SafariWebExtensionHandler.swift`, which sends them
+to `/api/linkgrabber/cnl` with the app's connection from the keychain (renewing the sign-in session like the share extension) and follows
+the app's "Incoming links" device setting. The card's "Open linkgrabber" opens `myownjd://linkgrabber?device=…` in the app.
+
+Things to know:
+- Info.plist allows clear-text http (`NSAllowsArbitraryLoads`) and asks for the local network: the backend usually runs in the LAN without a
+  certificate. The first connection to a LAN address shows iOS's "find devices on your local network" question.
+- The share extension reads the connection from the keychain; it never opens the app.
+- "Hide the content in the app switcher" covers the app with a window when it goes inactive; iOS gives no way to block screenshots.
 
 ## Testing
 

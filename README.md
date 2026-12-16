@@ -35,7 +35,7 @@ anywhere (a NAS, a server, your PC); nothing has to be installed next to them.
   - [Configuration](#configuration)
   - [Direct connection](#direct-connection)
   - [Local-only devices (no MyJDownloader account)](docs/LOCAL_DEVICES.md)
-- [Browser extension and Android app](#browser-extension-and-android-app)
+- [Browser extension, Android and iOS app](#browser-extension-android-and-ios-app)
 - [MCP](#mcp)
 - [Development](#development)
 - [Notes](#notes)
@@ -53,6 +53,9 @@ anywhere (a NAS, a server, your PC); nothing has to be installed next to them.
 - **Browser extension** built on **Manifest V3**, so MyJDownloader is back in current Chrome and other Chromium browsers, where the old
   Manifest V2 extensions no longer run. Popup, Click'n'Load, captcha solving and self-update from this server (Firefox: built, not yet verified).
 - **Android app**: notifications, captcha solving, Click'n'Load, share target, app lock, self-update.
+- **iOS app**: the interface, share target ("Share" → My Own JD), Click'n'Load in Safari (with its extension) and app lock with Face ID; also
+  behind an OIDC sign-in page (passkeys included).
+  No captchas, notifications or Click'n'Load yet.
 - **Plugins** that add content to the UI. The bundled ones show movie posters from TMDB and YouTube thumbnails on the package cards.
 - **MCP server** on `/mcp`, so Claude and other assistants can look at downloads and, if you allow it, change settings and add links.
   There is deliberately no tool to stop, pause or delete downloads.
@@ -126,14 +129,16 @@ If the address cannot be reached, the app falls back to the relay by itself. `GE
 A device can also be used with no MyJDownloader account at all, nothing ever touching `api.jdownloader.org` — see
 [docs/LOCAL_DEVICES.md](docs/LOCAL_DEVICES.md) for the full setup, security notes and troubleshooting.
 
-## Browser extension and Android app
+## Browser extension, Android and iOS app
 
-Both are offered by the app itself under **Settings > Browser extension / App** and update themselves from there.
+The extension and the Android app are offered by the app itself under **Settings > Browser extension / App** and update themselves from there.
 
 - **Extension:** download the ZIP, load it unpacked in Chromium, and the options page can keep it up to date afterwards.
   Firefox needs a signed package; the backend can have one signed with your own AMO keys (`PUBLIC_URL` must be an https address).
 - **Android app:** the APK is not part of the image. Download `my-own-jdownloader.apk` from the latest GitHub release and install it, or build it
   yourself with `android/build.sh` (everything runs in a container) and mount it as in `compose.dev.yaml` to offer it on the settings page.
+- **iOS app:** built on a Mac with Xcode and your own Apple developer account: `ios/build.sh device` installs it on a connected iPhone,
+  `ios/build.sh archive` makes the package for TestFlight. See [DEVELOPER.md](docs/DEVELOPER.md#ios-app).
 ## MCP
 
 ```sh

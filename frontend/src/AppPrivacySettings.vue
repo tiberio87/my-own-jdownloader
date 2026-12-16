@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { androidBridge } from './appBridge'
+import { androidBridge, appPlatform } from './appBridge'
 import { showError } from './toast'
 
 // The app lock (Android app only): the phone's fingerprint / PIN opens the app. It keeps eyes out, it does not encrypt.
@@ -56,7 +56,7 @@ const toggle = (e: Event) => {
     </label>
     <label class="check">
       <input type="checkbox" :checked="state.hide" @change="apply({ hide: ($event.target as HTMLInputElement).checked })" />
-      <span>Hide the content in the app switcher<small>Also blocks screenshots</small></span>
+      <span>Hide the content in the app switcher<small v-if="appPlatform === 'android'">Also blocks screenshots</small></span>
     </label>
     <p class="hint">This keeps casual eyes away from your downloads. It does not encrypt anything.</p>
   </div>

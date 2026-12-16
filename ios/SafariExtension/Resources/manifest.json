@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "My Own JD",
+  "short_name": "MyOwnJD",
+  "version": "0.0.0",
+  "description": "Click'n'Load in Safari: links that websites send to a JDownloader on this device go to your my-own-jdownloader backend.",
+  "icons": { "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "permissions": ["storage", "declarativeNetRequest", "nativeMessaging"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "scripts": ["background.js"], "persistent": false },
+  "declarative_net_request": { "rule_resources": [{ "id": "cnl", "enabled": true, "path": "rules_cnl.json" }] },
+  "web_accessible_resources": [{ "resources": ["cnl/jdcheck.js", "icons/icon128.png"], "matches": ["<all_urls>"] }],
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["jdcheck-main.js", "cnl-main.js"], "run_at": "document_start", "all_frames": true, "world": "MAIN" },
+    { "matches": ["<all_urls>"], "js": ["icons-classic.js", "cnl-bridge.js"], "run_at": "document_start", "all_frames": true }
+  ]
+}
