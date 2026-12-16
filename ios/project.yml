@@ -55,8 +55,13 @@ targets:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: My Own JD connects to your my-own-jdownloader backend in your network.
         NSFaceIDUsageDescription: Face ID unlocks the app when the app lock is on.
+        # myownjd://linkgrabber[?device=<id>]: the Safari extension's "Open linkgrabber".
+        CFBundleURLTypes:
+          - CFBundleURLName: $(APP_BUNDLE_ID)
+            CFBundleURLSchemes: [myownjd]
     dependencies:
       - target: MyOwnJDShare
+      - target: MyOwnJDSafari
   MyOwnJDShare:
     type: app-extension
     platform: iOS
@@ -90,6 +95,43 @@ targets:
             NSExtensionActivationRule:
               NSExtensionActivationSupportsWebURLWithMaxCount: 10
               NSExtensionActivationSupportsText: true
+  # Click'n'Load in Safari (a Safari web extension, turned on in Settings > Apps > Safari > Extensions). Needs iOS 18 for page scripts
+  # in the page's own world ("world": "MAIN" in the manifest).
+  MyOwnJDSafari:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - SafariExtension
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).safari
+        PRODUCT_NAME: MyOwnJDSafari
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postBuildScripts:
+      - name: Click'n'Load files from extension/
+        script: exec "$SRCROOT/tools/safari-resources.sh"
+        basedOnDependencyAnalysis: false
+    entitlements:
+      path: SafariExtension/Safari.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(APP_BUNDLE_ID).shared
+    info:
+      path: SafariExtension/Info.plist
+      properties:
+        CFBundleDisplayName: My Own JD
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: My Own JD connects to your my-own-jdownloader backend in your network.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
 schemes:
   MyOwnJD:
     build:

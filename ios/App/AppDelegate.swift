@@ -27,6 +27,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
         self.window = window
         if Lock.mustLock() { showLock(scene) }
+        if let url = connectionOptions.urlContexts.first?.url { root.open(url) }
+    }
+
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        if let url = contexts.first?.url { root.open(url) }
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {

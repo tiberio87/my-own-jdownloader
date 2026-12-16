@@ -60,7 +60,8 @@
   `
 
   let iconModule
-  const loadIcons = () => (iconModule ??= import(chrome.runtime.getURL('icons.js')))
+  // The iOS app's Safari extension loads the icons as a plain content script (Safari may refuse import() in content scripts).
+  const loadIcons = () => (iconModule ??= globalThis.myjdIcons ? Promise.resolve(globalThis.myjdIcons) : import(chrome.runtime.getURL('icons.js')))
   const el = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props)
     node.append(...children)

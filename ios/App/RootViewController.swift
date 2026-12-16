@@ -51,6 +51,14 @@ final class RootViewController: UIViewController {
         (current as? WebViewController)?.shareSession()
     }
 
+    // myownjd://linkgrabber[?device=<id>], from the Safari extension. Anything else only brings the app to the front.
+    func open(_ url: URL) {
+        guard url.scheme == "myownjd", url.host == "linkgrabber", let web = current as? WebViewController else { return }
+        let device = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "device" }?.value ?? ""
+        let query = device.isEmpty ? "" : "?device=" + (device.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+        web.open(page: "linkgrabber" + query)
+    }
+
     func didUnlock() {
         (current as? WebViewController)?.tellPage()
     }

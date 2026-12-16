@@ -16,6 +16,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     // may the backend send the web view to a page of another address that is not known yet: that is the sign-in page).
     private var signInOrigin = Config.signInOrigin
     private var loadingInterface = false
+    // A page of the interface to show once it has loaded (see open(page:)).
+    private var pendingPage: String?
 
     init(connection: Connection) {
         self.connection = connection
@@ -115,9 +117,23 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     func load() {
         hideError()
-        guard let url = URL(string: connection.url) else { return fail("That is no valid address") }
+        let page = pendingPage.map { "/#" + $0 } ?? ""
+        pendingPage = nil
+        guard let url = URL(string: connection.url + page) else { return fail("That is no valid address") }
         loadingInterface = true
         web.load(URLRequest(url: url))
+    }
+
+    // Shows a page of the interface by its address fragment, e.g. "linkgrabber?device=…" (the Safari extension's "Open linkgrabber"):
+    // in the open interface through its hash; otherwise the interface loads with it.
+    func open(page: String) {
+        guard let web, isBackend(web.url), !loadingInterface, errorHost == nil else {
+            pendingPage = page
+            if web != nil, !loadingInterface { load() }
+            return
+        }
+        let hash = (try? JSONSerialization.data(withJSONObject: [page])).flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+        web.evaluateJavaScript("location.hash = \(hash)[0]", completionHandler: nil)
     }
 
     // New connection data from the page's settings: reload the interface from there.
@@ -277,6 +293,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         guard isBackend(webView.url) else { return }
         loadingInterface = false
         shareSession()
+        if let page = pendingPage {
+            pendingPage = nil
+            open(page: page)
+        }
     }
 
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {

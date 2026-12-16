@@ -53,7 +53,8 @@ anywhere (a NAS, a server, your PC); nothing has to be installed next to them.
 - **Browser extension** built on **Manifest V3**, so MyJDownloader is back in current Chrome and other Chromium browsers, where the old
   Manifest V2 extensions no longer run. Popup, Click'n'Load, captcha solving and self-update from this server (Firefox: built, not yet verified).
 - **Android app**: notifications, captcha solving, Click'n'Load, share target, app lock, self-update.
-- **iOS app**: the interface, share target ("Share" → My Own JD) and app lock with Face ID; also behind an OIDC sign-in page (passkeys included).
+- **iOS app**: the interface, share target ("Share" → My Own JD), Click'n'Load in Safari (with its extension) and app lock with Face ID; also
+  behind an OIDC sign-in page (passkeys included).
   No captchas, notifications or Click'n'Load yet.
 - **Plugins** that add content to the UI. The bundled ones show movie posters from TMDB and YouTube thumbnails on the package cards.
 - **MCP server** on `/mcp`, so Claude and other assistants can look at downloads and, if you allow it, change settings and add links.

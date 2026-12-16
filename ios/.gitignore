@@ -6,3 +6,5 @@ App/Info.plist
 App/App.entitlements
 ShareExtension/Info.plist
 ShareExtension/Share.entitlements
+SafariExtension/Info.plist
+SafariExtension/Safari.entitlements

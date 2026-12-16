@@ -12,6 +12,17 @@ struct Device: Identifiable, Hashable {
     let id: String
     let name: String
     let online: Bool
+    // The backend's default device (where links go when none is named).
+    let isDefault: Bool
+
+    // The answer of /api/devices.
+    static func list(_ body: Data) throws -> [Device] {
+        let list = (try JSONSerialization.jsonObject(with: body)) as? [[String: Any]] ?? []
+        return list.compactMap { d in
+            guard let id = d["id"] as? String else { return nil }
+            return Device(id: id, name: d["name"] as? String ?? id, online: d["online"] as? Bool ?? true, isDefault: d["default"] as? Bool ?? false)
+        }
+    }
 }
 
 enum ApiError: LocalizedError {
@@ -93,11 +104,7 @@ final class ApiClient {
     func devices() async throws -> [Device] {
         let res = try await request("GET", "/api/devices")
         try expect2xx(res)
-        let list = (try JSONSerialization.jsonObject(with: res.body)) as? [[String: Any]] ?? []
-        return list.compactMap { d in
-            guard let id = d["id"] as? String else { return nil }
-            return Device(id: id, name: d["name"] as? String ?? id, online: d["online"] as? Bool ?? true)
-        }
+        return try Device.list(res.body)
     }
 
     // Links to the linkgrabber; device '' = the backend's default device.
