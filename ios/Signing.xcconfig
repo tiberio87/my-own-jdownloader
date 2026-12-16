@@ -1,0 +1,9 @@
+// Signing: your Apple team and the bundle id. Put your own values into Local.xcconfig (not committed), e.g.
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   APP_BUNDLE_ID = org.example.myownjd
+//   SIGN_IN_DOMAINS = id.example.org      (only with a sign-in page in front of the backend: passkeys there, see build.sh)
+// build.sh writes Local.xcconfig with the team of your "Apple Development" certificate if the file does not exist yet.
+// Bundle ids are unique across all Apple teams: if the default is taken, choose another one.
+APP_BUNDLE_ID = app.myownjd
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Clock, ShieldCheck } from '@lucide/vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { extensionActive, inApp, solveInApp } from './appBridge'
+import { appHas, extensionActive, solveInApp } from './appBridge'
 import { formatCountdown } from './format'
 import type { CaptchaJob } from './useCaptchas'
 
@@ -14,7 +14,7 @@ onMounted(() => (tick = setInterval(() => (now.value = Date.now()), 1000)))
 onUnmounted(() => clearInterval(tick))
 // In the app the solver is a native screen, in a browser the extension reacts to the link.
 const open = (e: Event) => {
-  if (inApp && props.job) {
+  if (appHas('solve') && props.job) {
     e.preventDefault()
     solveInApp(props.job)
   }
@@ -31,7 +31,7 @@ const remainingMs = computed(() => (props.job ? props.job.remaining - (now.value
         <ShieldCheck :size="20" /> Captcha waiting
         <span class="left" :class="{ low: remainingMs < 60000 }" title="Time left to answer"><Clock :size="15" />{{ formatCountdown(remainingMs) }}</span>
       </h3>
-      <p><strong>{{ job.hoster }}</strong> needs a captcha that is solved on the hoster's page with {{ inApp ? 'this app' : 'the browser extension' }}. You can open it later with the red button in the status bar.</p>
+      <p><strong>{{ job.hoster }}</strong> needs a captcha that is solved on the hoster's page with {{ appHas('solve') ? 'this app' : 'the browser extension' }}. You can open it later with the red button in the status bar.</p>
       <p v-if="missing" class="error">The browser extension is not installed or not active in this browser, so the captcha cannot be solved here. Install or enable it, then reload this page.</p>
       <div class="actions">
         <button type="button" @click="emit('dismiss', job.id)">Later</button>

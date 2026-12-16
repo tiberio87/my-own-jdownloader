@@ -1,6 +1,10 @@
-// The Android app (android/) shows this web interface in a WebView and hands it a bridge object named "Android".
-// In a normal browser there is none, and everything here stays inactive.
+// The Android app (android/) shows this web interface in a WebView and hands it a bridge object named "Android". The iOS app (ios/)
+// hands over the same object, but can do less (see features()). In a normal browser there is none, and everything here stays inactive.
 export interface AndroidBridge {
+  // 'ios' from the iOS app; the Android app has no such method.
+  platform?(): string
+  // JSON array of AppFeature: what the app can do. The Android app has no such method and can do everything.
+  features?(): string
   // Opens the native solver screen for a token captcha (ids go as strings, JS numbers do not survive every bridge type).
   solve(id: string, device: string): void
   // JSON {url, password}: the connection data, kept on the phone only.
@@ -44,7 +48,20 @@ export interface AndroidBridge {
 export const androidBridge = (window as unknown as { Android?: AndroidBridge }).Android
 export const inApp = androidBridge !== undefined
 
+// solve: token captchas in a native screen; notify: native notifications (the bell); cnl: Click'n'Load on the phone;
+// links: links shared from other apps (and where they go); lock: the app lock; update: the app updates itself from the backend.
+export type AppFeature = 'solve' | 'notify' | 'cnl' | 'links' | 'lock' | 'update'
+const features: string[] | null = (() => {
+  try {
+    return androidBridge?.features ? JSON.parse(androidBridge.features()) : null
+  } catch {
+    return []
+  }
+})()
+export const appPlatform: 'android' | 'ios' | null = androidBridge ? (androidBridge.platform?.() === 'ios' ? 'ios' : 'android') : null
+export const appHas = (feature: AppFeature) => inApp && (features === null || features.includes(feature))
+
 export const solveInApp = (job: { id: number; device: string }) => androidBridge?.solve(String(job.id), job.device)
 
 // Our browser extension marks every page it runs on, so the interface can tell whether a solver page can be solved here.
-export const extensionActive = () => inApp || document.documentElement.hasAttribute('data-myjd-extension')
+export const extensionActive = () => appHas('solve') || document.documentElement.hasAttribute('data-myjd-extension')

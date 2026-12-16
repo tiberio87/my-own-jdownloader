@@ -1,5 +1,6 @@
 // The version of the project is the file VERSION at the repository root; everything else follows it.
-// The backend (MCP server info) reads the file, the Android build gets it as -PversionName (android/build.sh, release workflow), a release tag is v<VERSION>.
+// The backend (MCP server info) reads the file, the Android build gets it as -PversionName (android/build.sh, release workflow), the iOS build as
+// MARKETING_VERSION (ios/build.sh), a release tag is v<VERSION>.
 // Only extension/manifest.json needs the number written into it (a browser reads the version from there): this script does that.
 // Usage: node scripts/set-version.mjs <new version>   writes VERSION and the manifest
 //        node scripts/set-version.mjs --check          fails when the manifest differs from VERSION

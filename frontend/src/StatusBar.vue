@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inApp, solveInApp } from './appBridge'
+import { appHas, solveInApp } from './appBridge'
 import { withDevice } from './devices'
 import { Clock, Download, Link2, Package, Plus, ShieldCheck, Snail } from '@lucide/vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -14,7 +14,7 @@ defineEmits<{ addLinks: [] }>()
 
 // In the app the solver is a native screen, in a browser the extension reacts to the link.
 const openSolver = (e: Event) => {
-  if (!inApp || !props.solverJobs[0]) return
+  if (!appHas('solve') || !props.solverJobs[0]) return
   e.preventDefault()
   solveInApp(props.solverJobs[0])
 }
