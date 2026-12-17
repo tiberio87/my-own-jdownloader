@@ -9,6 +9,13 @@
   Your own web UI for <a href="https://jdownloader.org">JDownloader</a>: one small container, your data stays with you.
 </p>
 
+<p align="center">
+  <a href="https://github.com/bennyborn/my-own-jdownloader/stargazers"><img src="https://img.shields.io/github/stars/bennyborn/my-own-jdownloader?color=10ac84" alt="GitHub stars"></a>
+  <a href="https://github.com/bennyborn/my-own-jdownloader/releases/latest"><img src="https://img.shields.io/github/v/release/bennyborn/my-own-jdownloader?color=10ac84" alt="Latest release"></a>
+  <a href="https://github.com/bennyborn/my-own-jdownloader/pkgs/container/my-own-jdownloader"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fmyownjdownloader.org%2Fbadges%2Fpulls.json" alt="Image pulls"></a>
+  <a href="https://github.com/bennyborn/my-own-jdownloader/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fmyownjdownloader.org%2Fbadges%2Fdownloads.json" alt="App and extension downloads"></a>
+</p>
+
 <br>
 <br>
 

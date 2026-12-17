@@ -203,6 +203,11 @@ h1, h2, h3, p { margin: 0; }
 .ctabox p { color: var(--muted); font-size: 17px; max-width: 520px; }
 .foot { padding-top: 24px; padding-bottom: 48px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; font-size: 14px; color: var(--muted); }
 
+.ctabox .stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; max-width: 540px; margin: 8px 0; font-size: 14px; line-height: 1.4; }
+.stats > span { display: flex; flex-direction: column; align-items: center; padding: 0 4px; }
+.ctabox .stats:empty { display: none; }
+.stats b { display: flex; align-items: center; gap: 8px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--text); }
+
 /* Scroll reveal: the class is only set when scripts and motion are available, so nothing stays hidden otherwise. */
 .js-rv [data-rv], .js-rv .eyebrow, .js-rv .h2, .js-rv .card, .js-rv .li { opacity: 0; transform: translateY(28px); transition: opacity .7s cubic-bezier(.2, .7, .2, 1), transform .7s cubic-bezier(.2, .7, .2, 1); }
 .js-rv [data-rv='pop'] { transform: translateY(44px) scale(.97); }
@@ -235,6 +240,7 @@ h1, h2, h3, p { margin: 0; }
   .plink:hover .pa { transform: translateX(3px); color: var(--accent); }
   .plink.ghp { display: none; }
   .graphwrap { height: 240px; }
+  .stats b { font-size: 21px; gap: 5px; }
   .herotitle { font-size: clamp(30px, min(9.5vw, 7.5svh), 48px); }
   .heropara { font-size: 16px; }
   .btn, .btn-ghost { min-height: 48px; padding: 0 20px; font-size: 15px; }

@@ -1,5 +1,6 @@
 # Build image for the Android app: JDK + Gradle + Android SDK. Nothing is installed on the host.
-FROM gradle:8.9-jdk17
+# Via Google's mirror of Docker Hub: Docker Hub itself refuses the shared GitHub runners now and then (429).
+FROM mirror.gcr.io/library/gradle:8.9-jdk17
 # ANDROID_USER_HOME: where the debug signing key lives; without it every build would get a new key and could not update the installed app.
 ENV ANDROID_HOME=/opt/android-sdk HOME=/home/builder GRADLE_USER_HOME=/home/builder/.gradle ANDROID_USER_HOME=/home/builder/.android
 RUN mkdir -p /home/builder $ANDROID_HOME/cmdline-tools && chmod 777 /home/builder \

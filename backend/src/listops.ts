@@ -6,6 +6,8 @@ export interface ArchiveSettings {
   autoExtract: boolean
   removeFilesAfterExtraction: boolean
   removeDownloadLinksAfterExtraction: boolean
+  // Only set once an own folder was chosen for the archive; JD leaves it out while its global setting applies.
+  extractPath?: string
 }
 export interface ArchiveInfo {
   id: string
@@ -214,7 +216,7 @@ export class ListOps {
         type: a.type,
         status: a.controllerStatus,
         complete: Object.values(a.states ?? {}).every((state) => state === 'COMPLETE'),
-        settings: { autoExtract: own?.autoExtract === true, removeFilesAfterExtraction: own?.removeFilesAfterExtraction === true, removeDownloadLinksAfterExtraction: own?.removeDownloadLinksAfterExtraction === true }
+        settings: { autoExtract: own?.autoExtract === true, removeFilesAfterExtraction: own?.removeFilesAfterExtraction === true, removeDownloadLinksAfterExtraction: own?.removeDownloadLinksAfterExtraction === true, extractPath: own?.extractPath || undefined }
       }
     })
   }

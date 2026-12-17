@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ArchiveRestore, BrushCleaning, CircleCheck, Flag, KeyRound, Lock, RotateCcw, SkipForward, Check, ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Folder, OctagonPause, Layers, Link2, Merge, PackagePlus, Pencil, Play, Power, PowerOff, ArrowDownAZ, Server, Shuffle, Split, Square, Trash2 } from '@lucide/vue'
+import { ArchiveRestore, BrushCleaning, CircleCheck, Flag, KeyRound, Lock, RotateCcw, SkipForward, Check, ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Folder, FolderOutput, OctagonPause, Layers, Link2, Merge, PackagePlus, Pencil, Play, Power, PowerOff, ArrowDownAZ, Server, Shuffle, Split, Square, Trash2 } from '@lucide/vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import PriorityMark from './PriorityMark.vue'
 import { menuEntryOn as on } from './menuConfig'
 import { multiple } from './devices'
-import { addArchivePassword, isMulti, checkOnline, cleanupItem, closeMenu, resumeItem, setDownloadPassword, setPriority, menu, revealItem, scrollIgnored, menuArchives, menuArchivesPending, mergePackages, moveToDownloads, moveToEdge, removeItem, resetItem, startDownload, startFolder, startMoveToDevice, startExtraction, startRename, toggleStopMark, toggleArchiveSetting, interleaveHosts, sortLinks, splitBlocked, splitByHost, startShowLinks, startVariants, toggleEnabled } from './itemActions'
+import { addArchivePassword, isMulti, checkOnline, cleanupItem, closeMenu, resumeItem, setDownloadPassword, setPriority, menu, revealItem, scrollIgnored, menuArchives, menuArchivesPending, mergePackages, moveToDownloads, moveToEdge, removeItem, resetItem, startDownload, startFolder, startExtractFolder, startMoveToDevice, startExtraction, startRename, toggleStopMark, toggleArchiveSetting, interleaveHosts, sortLinks, splitBlocked, splitByHost, startShowLinks, startVariants, toggleEnabled } from './itemActions'
 
 const target = computed(() => menu.value?.target)
 // Phone: what the list hides (status, speed, size, ...) for a single download, live.
@@ -180,8 +180,13 @@ onUnmounted(() => {
           <ArrowDownAZ :size="15" /> Sort links alphabetically
         </button>
       </li>
-      <template v-if="hasArchiveEntries && (on('archiveOptions') || on('archivePassword'))">
+      <template v-if="hasArchiveEntries && (on('archiveOptions') || on('extractFolder') || on('archivePassword'))">
         <li class="sep" role="separator" />
+        <li v-if="on('extractFolder')">
+          <button type="button" role="menuitem" :disabled="menuArchivesPending" @click="startExtractFolder(target)">
+            <FolderOutput :size="15" /> Set extraction folder…
+          </button>
+        </li>
         <li v-if="on('archivePassword')">
           <button type="button" role="menuitem" @click="addArchivePassword(target)">
             <Lock :size="15" /> Add archive password…

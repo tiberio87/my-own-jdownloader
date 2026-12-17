@@ -16,6 +16,7 @@ export const MENU_ENTRIES: MenuEntry[] = [
   { id: 'resume', label: 'Resume', hint: 'Take skipped links back into the queue', default: true },
   { id: 'extract', label: 'Extract now', hint: 'Start the extraction of the archive', default: true, needsExtraction: true },
   { id: 'archiveOptions', label: 'Archive options', hint: 'Extract after download, delete archives and links after extraction', default: true, needsExtraction: true },
+  { id: 'extractFolder', label: 'Set extraction folder', hint: 'Where the archive is extracted to', default: true, needsExtraction: true },
   { id: 'archivePassword', label: 'Add archive password', hint: 'Adds a password to the list JD tries on archives', default: true, needsExtraction: true },
   { id: 'rename', label: 'Rename', hint: 'Also on F2', default: true },
   { id: 'showLinks', label: 'Show download links', hint: 'The URLs of the item, to copy', default: true },

@@ -527,7 +527,9 @@ app.post<{ Body: { archiveIds?: unknown; settings?: Record<string, unknown> } }>
   const keys = ['autoExtract', 'removeFilesAfterExtraction', 'removeDownloadLinksAfterExtraction']
   const entries = Object.entries(settings ?? {})
   if (!Array.isArray(archiveIds) || !archiveIds.length || !archiveIds.every((id) => typeof id === 'string' && /^[0-9a-f]{64}$/.test(id))) return reply.code(400).send({ error: 'Invalid request' })
-  if (!entries.length || !entries.every(([k, v]) => keys.includes(k) && typeof v === 'boolean')) return reply.code(400).send({ error: 'Invalid request' })
+  // JD ignores an empty extractPath, so there is no way to clear it again.
+  const valid = ([k, v]: [string, unknown]) => (k === 'extractPath' ? typeof v === 'string' && v.trim() !== '' && v.length <= 1000 : keys.includes(k) && typeof v === 'boolean')
+  if (!entries.length || !entries.every(valid)) return reply.code(400).send({ error: 'Invalid request' })
   await dev(request).listOps.downloads.setArchiveSettings(archiveIds as string[], Object.fromEntries(entries))
   return { ok: true }
 })

@@ -3,7 +3,7 @@ import { FolderPen, List } from '@lucide/vue'
 import { withDevice } from './devices'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { confirmState } from './confirm'
-import { actionError, choosingFolder, hovered, isMulti, markedTarget, removeItem, renaming, rename, setFolder, startRename } from './itemActions'
+import { actionError, choosingExtractFolder, choosingFolder, hovered, isMulti, markedTarget, removeItem, renaming, rename, setExtractFolder, setFolder, startRename } from './itemActions'
 
 const nameInput = ref<HTMLInputElement | null>(null)
 const folderInput = ref<HTMLInputElement | null>(null)
@@ -28,10 +28,24 @@ watch(renaming, async (t) => {
   input.setSelectionRange(0, t.kind === 'link' && dot > 0 ? dot : t.name.length)
 })
 
-watch(choosingFolder, async (t) => {
+// One dialog for both folders of a package: where it is downloaded to and where its archives are extracted to.
+const folderDialog = computed(() => choosingExtractFolder.value?.target ?? choosingFolder.value)
+const extracting = computed(() => choosingExtractFolder.value !== null)
+const folderTitle = computed(() => (extracting.value ? 'Extraction folder' : 'Download folder'))
+const closeFolder = () => {
+  choosingFolder.value = null
+  choosingExtractFolder.value = null
+}
+// The folder the selected archives share; empty while they differ or none of them has an own one.
+const currentExtractPath = () => {
+  const paths = new Set(choosingExtractFolder.value?.archives.map((a) => a.settings.extractPath ?? ''))
+  return paths.size === 1 ? [...paths][0] : ''
+}
+
+watch(folderDialog, async (t) => {
   if (!t) return
   actionError.value = ''
-  folder.value = t.saveTo ?? ''
+  folder.value = extracting.value ? currentExtractPath() : (t.saveTo ?? '')
   folders.value = []
   customFolder.value = false
   try {
@@ -65,12 +79,14 @@ const submitRename = async () => {
 }
 
 const submitFolder = async () => {
-  const t = choosingFolder.value
+  const t = folderDialog.value
   if (!t || !folder.value.trim() || busy.value) return
   busy.value = true
   try {
-    await setFolder(t, folder.value.trim())
-    choosingFolder.value = null
+    const extract = choosingExtractFolder.value
+    if (extract) await setExtractFolder(t, extract.archives, folder.value.trim())
+    else await setFolder(t, folder.value.trim())
+    closeFolder()
   } catch {
     /* shown in the dialog */
   } finally {
@@ -81,7 +97,7 @@ const submitFolder = async () => {
 // F2 renames and Del acts on the marked package or link, or else on the one the mouse is over (Del asks first, like the menu entry).
 // Several marked items cannot be renamed at once.
 const onKey = (e: KeyboardEvent) => {
-  if ((e.key !== 'F2' && e.key !== 'Delete') || renaming.value || choosingFolder.value || confirmState.value) return
+  if ((e.key !== 'F2' && e.key !== 'Delete') || renaming.value || folderDialog.value || confirmState.value) return
   const target = markedTarget() ?? hovered.value
   if (!target) return
   const el = document.activeElement
@@ -113,9 +129,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     </form>
   </div>
 
-  <div v-if="choosingFolder" class="overlay" role="dialog" aria-modal="true" aria-label="Change download folder" @keydown.esc="choosingFolder = null">
+  <div v-if="folderDialog" class="overlay" role="dialog" aria-modal="true" :aria-label="folderTitle" @keydown.esc="closeFolder">
     <form class="dialog" @submit.prevent="submitFolder">
-      <h3>Download folder</h3>
+      <h3>{{ folderTitle }}</h3>
+      <p v-if="extracting && !currentExtractPath()" class="hint">No common folder set for the selected archives. JDownloader's setting applies to archives without an own folder.</p>
       <div class="row">
         <select v-if="!customFolder" v-model="folder" aria-label="Folder">
           <option v-for="f in folderOptions" :key="f" :value="f">{{ f }}</option>
@@ -127,7 +144,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       </div>
       <p v-if="actionError" class="error">{{ actionError }}</p>
       <div class="actions">
-        <button type="button" @click="choosingFolder = null">Cancel</button>
+        <button type="button" @click="closeFolder">Cancel</button>
         <button type="submit" class="primary" :disabled="busy || !folder.trim()">Save</button>
       </div>
     </form>
@@ -150,5 +167,6 @@ select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 button { padding: 7px 16px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; cursor: pointer; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button:disabled { opacity: 0.5; cursor: default; }
+.hint { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
 .error { margin: 0; color: #d14343; font-size: 0.85rem; }
 </style>

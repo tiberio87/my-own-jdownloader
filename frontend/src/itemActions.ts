@@ -65,6 +65,7 @@ export interface ArchiveSettings {
   autoExtract: boolean
   removeFilesAfterExtraction: boolean
   removeDownloadLinksAfterExtraction: boolean
+  extractPath?: string
 }
 export interface ArchiveInfo {
   id: string
@@ -382,7 +383,7 @@ export const resetItem = async (t: Target) => {
 }
 
 // Switches one setting for all archives of the menu (on unless every one of them has it on already).
-export const toggleArchiveSetting = async (t: Target, key: keyof ArchiveSettings) => {
+export const toggleArchiveSetting = async (t: Target, key: Exclude<keyof ArchiveSettings, 'extractPath'>) => {
   const archives = menuArchives.value
   closeMenu()
   const value = !archives.every((a) => a.settings[key])
@@ -392,6 +393,16 @@ export const toggleArchiveSetting = async (t: Target, key: keyof ArchiveSettings
     /* error is shown via actionError */
   }
 }
+
+// The archives are taken along: closing the menu forgets them.
+export const choosingExtractFolder = ref<{ target: Target; archives: ArchiveInfo[] } | null>(null)
+export const startExtractFolder = (target: Target) => {
+  const archives = menuArchives.value
+  closeMenu()
+  choosingExtractFolder.value = { target, archives }
+}
+export const setExtractFolder = (t: Target, archives: ArchiveInfo[], extractPath: string) =>
+  run(() => post(t, '/api/downloads/archive-settings', { archiveIds: archives.map((a) => a.id), settings: { extractPath } }))
 
 // Moves the package(s) or link(s) to the top or bottom of their list, or one step up / down (links: inside their package).
 export const moveToEdge = async (t: Target, position: 'top' | 'bottom' | 'up' | 'down') => {

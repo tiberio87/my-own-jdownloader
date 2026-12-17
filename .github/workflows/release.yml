@@ -36,23 +36,6 @@ jobs:
           mkdir -p out
           (cd build/chrome && zip -qr -X "../../out/my-own-jdownloader-chrome.zip" .)
 
-      - name: Sign the Firefox extension at Mozilla
-        env:
-          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
-          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-          # web-ext's own dependencies are deprecated (not ours): keep npm's notices out of the log
-          NPM_CONFIG_LOGLEVEL: error
-        run: |
-          npx --yes web-ext@10.8.0 sign --source-dir build/firefox --artifacts-dir build/signed --channel unlisted
-          xpi="out/my-own-jdownloader-firefox.xpi"
-          cp build/signed/*.xpi "$xpi"
-          id=$(node -p "require('./extension/manifest.json').browser_specific_settings.gecko.id")
-          sha=$(sha256sum "$xpi" | cut -d' ' -f1)
-          node -e '
-            const [id, version, link, sha] = process.argv.slice(1)
-            console.log(JSON.stringify({ addons: { [id]: { updates: [{ version, update_link: link, update_hash: "sha256:" + sha }] } } }, null, 2))
-          ' "$id" "$VERSION" "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/my-own-jdownloader-firefox.xpi" "$sha" > out/firefox-updates.json
-
       - name: Build the Android app
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -63,7 +46,8 @@ jobs:
           keys=$RUNNER_TEMP/keys
           mkdir -p "$keys"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$keys/release.jks"
-          docker build -q -t myjd-android android
+          # Docker Hub now and then refuses the shared runners (429): one more try after a pause.
+          docker build -q -t myjd-android android || { sleep 90; docker build -q -t myjd-android android; }
           code=$(( $(date +%s) / 60 ))
           docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GRADLE_USER_HOME=/tmp/gradle \
             -v "$PWD/android":/project -v "$keys":/keys:ro \
@@ -77,6 +61,28 @@ jobs:
             const { requiresApi } = require("./compat.json")
             console.log(JSON.stringify({ version, requiresApi, apk: { versionCode: Number(code), versionName: name, sha256: sha, url: `https://github.com/${repo}/releases/latest/download/my-own-jdownloader.apk` } }, null, 2))
           ' "$VERSION" "$code" "$VERSION" "$(sha256sum out/my-own-jdownloader.apk | cut -d' ' -f1)" "$GITHUB_REPOSITORY" > out/release.json
+
+      # Last of the builds: Mozilla signs a version only once, so what can fail for other reasons comes first.
+      - name: Sign the Firefox extension at Mozilla
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          # web-ext's own dependencies are deprecated (not ours): keep npm's notices out of the log
+          NPM_CONFIG_LOGLEVEL: error
+        run: |
+          xpi="out/my-own-jdownloader-firefox.xpi"
+          id=$(node -p "require('./extension/manifest.json').browser_specific_settings.gecko.id")
+          # A run that failed after signing: take the file Mozilla already has.
+          node scripts/fetch-signed-xpi.mjs "$id" "$VERSION" "$xpi"
+          if [ ! -f "$xpi" ]; then
+            npx --yes web-ext@10.8.0 sign --source-dir build/firefox --artifacts-dir build/signed --channel unlisted
+            cp build/signed/*.xpi "$xpi"
+          fi
+          sha=$(sha256sum "$xpi" | cut -d' ' -f1)
+          node -e '
+            const [id, version, link, sha] = process.argv.slice(1)
+            console.log(JSON.stringify({ addons: { [id]: { updates: [{ version, update_link: link, update_hash: "sha256:" + sha }] } } }, null, 2))
+          ' "$id" "$VERSION" "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/my-own-jdownloader-firefox.xpi" "$sha" > out/firefox-updates.json
 
       - name: Publish the release
         env:
