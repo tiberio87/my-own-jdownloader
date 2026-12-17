@@ -34,6 +34,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         config.userContentController.addUserScript(WKUserScript(source: Bridge.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.addUserScript(WKUserScript(source: Self.viewportScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         config.userContentController.addUserScript(WKUserScript(source: Self.colorScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            config.userContentController.addUserScript(WKUserScript(source: Self.fullWidthScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
         config.userContentController.add(WeakMessageHandler(self), name: "pageColor")
         config.allowsInlineMediaPlayback = true
         config.defaultWebpagePreferences.preferredContentMode = .mobile
@@ -112,6 +115,20 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
       if (c.indexOf('maximum-scale') < 0) c += ', maximum-scale=1.0';
       if (c.indexOf('user-scalable') < 0) c += ', user-scalable=no';
       m.content = c;
+    })();
+    """
+
+    // iPad: the interface uses the whole width (it stops at 900 px by itself, which leaves wide margins in landscape). Below 641 px
+    // (a narrow window) it has its phone layout, which fills the width already. "#app" keeps the rules off a sign-in page and makes
+    // them win over the page's own ones.
+    private static let fullWidthScript = """
+    (function () {
+      var s = document.createElement('style');
+      s.textContent = '@media (min-width: 641px) {' +
+        '#app main, #app .toolbar-band > * { max-width: none; }' +
+        '#app .statusbar { width: calc(100% - 32px); }' +
+        '}';
+      document.head.appendChild(s);
     })();
     """
 

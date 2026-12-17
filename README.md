@@ -137,7 +137,7 @@ The extension and the Android app are offered by the app itself under **Settings
   Firefox needs a signed package; the backend can have one signed with your own AMO keys (`PUBLIC_URL` must be an https address).
 - **Android app:** the APK is not part of the image. Download `my-own-jdownloader.apk` from the latest GitHub release and install it, or build it
   yourself with `android/build.sh` (everything runs in a container) and mount it as in `compose.dev.yaml` to offer it on the settings page.
-- **iOS app:** built on a Mac with Xcode and your own Apple developer account: `ios/build.sh device` installs it on a connected iPhone,
+- **iOS app:** built on a Mac with Xcode and your own Apple developer account: `ios/build.sh device` installs it on a connected iPhone or iPad,
   `ios/build.sh archive` makes the package for TestFlight. See [DEVELOPER.md](docs/DEVELOPER.md#ios-app).
 ## MCP
 

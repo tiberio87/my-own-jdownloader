@@ -113,7 +113,7 @@ struct SetupView: View {
                         }
                     }
                     .card()
-                    Text("Address and password stay on this phone.").font(.system(size: 12)).foregroundStyle(Theme.muted).padding(.top, 16)
+                    Text("Address and password stay on this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone").").font(.system(size: 12)).foregroundStyle(Theme.muted).padding(.top, 16)
                 }
                 .frame(maxWidth: 420)
                 .padding(.horizontal, 24)

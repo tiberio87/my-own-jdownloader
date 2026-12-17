@@ -362,7 +362,7 @@ It needs a Mac with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) 
 
 ```sh
 ios/build.sh             # simulator build
-ios/build.sh device      # signed build, installed on the connected iPhone (unlocked, Developer Mode on)
+ios/build.sh device      # signed build, installed on the connected iPhone or iPad (unlocked, Developer Mode on); several: device <name>
 ios/build.sh archive     # .ipa for TestFlight / App Store in ios/dist/ (needs the app in App Store Connect)
 ```
 
@@ -381,7 +381,7 @@ can be inspected with Safari's Develop menu.
 | `Shared/Theme.swift` | Look of the native screens: colours, the drifting background, logo and buttons |
 | `App/AppDelegate.swift` | Scene: the main window, and above it the lock screen and the app-switcher cover as windows of their own |
 | `App/RootViewController.swift` | Setup (first start, "Change connection") or the interface; the error page |
-| `App/WebViewController.swift` | WKWebView of the UI: Basic auth, other sites to Safari, downloads to the share sheet, no zoom, status bar strip in the page's colour |
+| `App/WebViewController.swift` | WKWebView of the UI: Basic auth, other sites to Safari, downloads to the share sheet, no zoom, full width on the iPad, status bar strip in the page's colour |
 | `App/Bridge.swift` | `window.Android` for the page |
 | `App/Lock.swift` | App lock (LocalAuthentication), lock screen and cover |
 | `ShareExtension/ShareViewController.swift` | Share target: sends to the chosen device, or lets the user pick one ("ask every time") |

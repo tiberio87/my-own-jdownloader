@@ -1,10 +1,11 @@
 #!/bin/sh
 # Builds the iOS app (with its share extension) on a Mac with Xcode and XcodeGen (`brew install xcodegen`).
 #   ios/build.sh                 build for the simulator (no signing needed)
-#   ios/build.sh device          build signed for your iPhone and install it (connected by cable or on the same network, Developer Mode on)
+#   ios/build.sh device [name]   build signed for your iPhone or iPad and install it (connected by cable or on the same network, Developer
+#                                Mode on). With several devices, say which: a part of its name, model or id, e.g. `device ipad`
 #   ios/build.sh archive         archive and export an .ipa for TestFlight / the App Store to ios/dist/ (needs an App Store Connect app record)
 # Signing is automatic with the team in Local.xcconfig (written here from your "Apple Development" certificate if missing); Xcode must
-# be signed in to that Apple account (Xcode > Settings > Accounts), so it can register the bundle ids and make the profiles.
+# be signed in to that Apple account (Xcode > Settings > Accounts), so it can register the device and the bundle ids and make the profiles.
 set -e
 cd "$(dirname "$0")"
 mode=${1:-simulator}
@@ -43,9 +44,16 @@ case "$mode" in
     echo "-> ios/build/dd/Build/Products/Debug-iphonesimulator/MyOwnJD.app ($version, build $build)"
     ;;
   device)
-    device=$(xcrun devicectl list devices 2>/dev/null | awk '/physical/ && /available/ { for (i = 1; i <= NF; i++) if ($i ~ /^[0-9A-F]{8}-[0-9A-F]{16}$/) print $i }' | head -1)
-    [ -n "$device" ] || { echo "No iPhone available: connect it, unlock it and turn on Developer Mode"; exit 1; }
-    xcodebuild $common -configuration Release -destination "id=$device" -allowProvisioningUpdates -quiet build
+    devices=$(xcrun devicectl list devices 2>/dev/null | awk '/physical/ && /available|connected/ && !/unavailable|disconnected|Apple (Watch|TV|Vision)/' | grep -iF -- "${2:-}" || true)
+    [ -n "$devices" ] || { echo "No iPhone or iPad available${2:+ that matches \"$2\"}: connect it, unlock it and turn on Developer Mode"; exit 1; }
+    if [ "$(printf '%s\n' "$devices" | wc -l)" -gt 1 ]; then
+      printf '%s\n' "Several devices, say which one (ios/build.sh device <part of its name, model or id>):" "$devices"
+      exit 1
+    fi
+    # The id: 8-16 digits, or 40 on older devices.
+    device=$(printf '%s\n' "$devices" | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^[0-9A-Fa-f]+(-[0-9A-Fa-f]+)?$/ && (length($i) == 25 || length($i) == 40)) { print $i; exit } }')
+    [ -n "$device" ] || { echo "Cannot read the id of this device: $devices"; exit 1; }
+    xcodebuild $common -configuration Release -destination "id=$device" -allowProvisioningUpdates -allowProvisioningDeviceRegistration -quiet build
     xcrun devicectl device install app --device "$device" build/dd/Build/Products/Release-iphoneos/MyOwnJD.app
     echo "-> installed on $device ($version, build $build)"
     ;;
