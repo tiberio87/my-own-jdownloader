@@ -25,6 +25,8 @@ const send = async (payload, tabId, device) => {
 
 browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'cnl') {
+    // The page waits for this answer: without it, it offers to hand the links to the app (handover.js).
+    sendResponse({ received: true })
     void send(msg.payload, sender.tab?.id, msg.device)
     return false
   }

@@ -51,12 +51,28 @@ final class RootViewController: UIViewController {
         (current as? WebViewController)?.shareSession()
     }
 
-    // myownjd://linkgrabber[?device=<id>], from the Safari extension. Anything else only brings the app to the front.
+    // From the Safari extension: myownjd://linkgrabber[?device=<id>], and myownjd://cnl?data=<base64url of JSON> with Click'n'Load links
+    // when its background script is stuck (handover.js). Anything else only brings the app to the front.
     func open(_ url: URL) {
-        guard url.scheme == "myownjd", url.host == "linkgrabber", let web = current as? WebViewController else { return }
+        guard url.scheme == "myownjd", let web = current as? WebViewController else { return }
+        if url.host == "cnl" {
+            if let links = Self.links(url) { web.add(links: links) }
+            return
+        }
+        guard url.host == "linkgrabber" else { return }
         let device = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "device" }?.value ?? ""
         let query = device.isEmpty ? "" : "?device=" + (device.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
         web.open(page: "linkgrabber" + query)
+    }
+
+    private static func links(_ url: URL) -> [String: String]? {
+        guard var text = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "data" })?.value else { return nil }
+        text = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while text.count % 4 != 0 { text += "=" }
+        guard let data = Data(base64Encoded: text), let all = (try? JSONSerialization.jsonObject(with: data)) as? [String: String] else { return nil }
+        let known = ["crypted", "jk", "key", "urls", "passwords", "packageName", "source", "referrer", "device"]
+        let links = all.filter { known.contains($0.key) }
+        return links["crypted"] != nil || links["urls"] != nil ? links : nil
     }
 
     func didUnlock() {

@@ -11,8 +11,31 @@
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.data?.source !== 'myjd-cnl' || !e.data.payload) return
     pending = e.data.payload
-    void chrome.runtime.sendMessage({ type: 'cnl', payload: e.data.payload })
+    void deliver(e.data.payload)
   })
+
+  // Hands the links to the background script. Only in the iOS app's Safari extension (handover.js): if the background script does not
+  // answer, or no result comes back, the page offers to open the app with the links instead.
+  let results = 0 // results shown so far
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const deliver = async (payload, device) => {
+    const message = device === undefined ? { type: 'cnl', payload } : { type: 'cnl', payload, device }
+    if (!globalThis.myjdHandOver) return void chrome.runtime.sendMessage(message)
+    const before = results
+    const attempt = () => Promise.race([chrome.runtime.sendMessage(message).catch(() => null), wait(2000)])
+    let answer = await attempt()
+    // A second try wakes a script that was only asleep. Not with a chosen device: the background script would send those links twice.
+    if (!answer?.received && device === undefined) {
+      await wait(300)
+      answer = await attempt()
+    }
+    if (window !== window.top) {
+      if (!answer?.received) window.top.postMessage({ source: 'myjd-cnl-handover', payload }, '*')
+      return
+    }
+    if (answer?.received) await wait(12000)
+    if (results === before) void offerApp(payload, device)
+  }
 
   if (window !== window.top) return
 
@@ -54,9 +77,10 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
     .hint { margin-right: auto; color: var(--muted); font-size: 0.8em; }
-    button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; cursor: pointer; }
+    button, a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; cursor: pointer; }
+    a { text-decoration: none; }
     button:hover { background: var(--hover); }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary, a.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   `
 
   let iconModule
@@ -90,6 +114,29 @@
     return host
   }
 
+  // The background script is stuck (see deliver): the links go to the app with a tap.
+  const offerApp = async (payload, device) => {
+    const { icon } = await loadIcons()
+    const popup = payload.popup === true
+    const subText = payload.packageName || 'Safari has paused the extension. The app can add the links instead.'
+    const open = el('a', { className: 'primary', href: globalThis.myjdHandOver(payload, device) }, icon('external-link', 14), 'Add in the app')
+    const close = el('button', { textContent: 'Close' })
+    const host = mount(
+      el(
+        'div',
+        { className: 'card' },
+        el('header', {}, el('img', { src: chrome.runtime.getURL('icons/icon128.png'), alt: '' }), el('div', { className: 'titles' }, el('div', { className: 'title' }, 'Send the links with My Own JD'), el('div', { className: 'sub', textContent: subText, title: subText }))),
+        el('div', { className: 'actions' }, open, close)
+      ),
+      popup
+    )
+    close.addEventListener('click', () => (popup ? window.close() : host.remove()))
+  }
+  // From a frame of the page (deliver): only the top frame shows cards.
+  window.addEventListener('message', (e) => {
+    if (globalThis.myjdHandOver && e.data?.source === 'myjd-cnl-handover' && e.data.payload) void offerApp({ ...e.data.payload, popup: false })
+  })
+
   // "Ask every time": the links are held back until a device is chosen here.
   const choose = async (msg) => {
     pending = msg.held ?? pending // links that did not come from this page (context menu)
@@ -102,7 +149,7 @@
       const button = el('button', { className: d.default && !offline ? 'primary' : '', disabled: offline }, icon(offline ? 'server-off' : 'server', 14), el('span', { className: 'label', textContent: d.name, title: d.name }), offline ? el('span', { className: 'off', textContent: 'offline' }) : '')
       button.addEventListener('click', () => {
         for (const b of [...buttons, cancel]) b.disabled = true
-        void chrome.runtime.sendMessage({ type: 'cnl', payload: pending, device: d.id })
+        void deliver(pending, d.id)
       })
       return button
     })
@@ -189,6 +236,7 @@
   }
 
   chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === 'cnl-result' || msg?.type === 'cnl-choose') results++
     if (msg?.type === 'cnl-result') void show(msg)
     if (msg?.type === 'cnl-choose') void choose(msg)
   })

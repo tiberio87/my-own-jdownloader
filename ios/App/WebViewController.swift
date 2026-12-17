@@ -18,6 +18,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var loadingInterface = false
     // A page of the interface to show once it has loaded (see open(page:)).
     private var pendingPage: String?
+    // Click'n'Load links to add once the interface has loaded (see add(links:)), and whether a reload was already tried for them.
+    private var pendingLinks: [String: String]?
+    private var retriedLinks = false
 
     init(connection: Connection) {
         self.connection = connection
@@ -151,6 +154,78 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         }
         let hash = (try? JSONSerialization.data(withJSONObject: [page])).flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
         web.evaluateJavaScript("location.hash = \(hash)[0]", completionHandler: nil)
+    }
+
+    // Click'n'Load links the Safari extension could not send itself. The request goes out from the page, so it has the web view's session;
+    // if that has run out, the interface loads again (through the sign-in page) and the links follow.
+    func add(links: [String: String]) {
+        pendingLinks = links
+        retriedLinks = false
+        sendLinks()
+    }
+
+    private func sendLinks() {
+        guard let web, var body = pendingLinks, !loadingInterface else { return }
+        guard errorHost == nil, isBackend(web.url) else {
+            // On the sign-in page the user is at work: the links wait for the interface.
+            if errorHost != nil || web.url == nil { load() }
+            return
+        }
+        pendingLinks = nil
+        let links = body
+        let choice = Config.linksDevice
+        if body["device"] == nil, !choice.isEmpty, choice != "ask" { body["device"] = choice }
+        let ask = body["device"] == nil && choice == "ask"
+        // The answer: {status, error} of the request, or {devices} if the user has to choose one first. Status 0: a redirect (sign-in).
+        let script = """
+        if (ask) {
+          const res = await fetch('/api/devices', { redirect: 'manual' });
+          if (res.status !== 200) return { status: res.status };
+          const online = (await res.json()).filter((d) => d.online !== false);
+          if (online.length > 1) return { devices: online.map((d) => ({ id: String(d.id), name: String(d.name) })) };
+          if (online.length === 1) body.device = online[0].id;
+        }
+        const res = await fetch('/api/linkgrabber/cnl', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const answer = await res.json().catch(() => ({}));
+        return { status: res.status, error: typeof answer.error === 'string' ? answer.error : '' };
+        """
+        web.callAsyncJavaScript(script, arguments: ["body": body, "ask": ask], in: nil, in: .defaultClient) { [weak self] result in
+            guard let self else { return }
+            let answer = (try? result.get()) as? [String: Any] ?? [:]
+            if let devices = answer["devices"] as? [[String: String]] { return self.chooseDevice(devices, for: links) }
+            let status = (answer["status"] as? NSNumber)?.intValue ?? 0
+            if (200..<300).contains(status) {
+                let device = (body["device"] ?? "").addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+                self.open(page: "linkgrabber" + (device.isEmpty ? "" : "?device=" + device))
+            } else if status == 0, !self.retriedLinks {
+                // Signed out, or the page was replaced meanwhile: once more after loading.
+                self.retriedLinks = true
+                self.pendingLinks = links
+                if !self.loadingInterface { self.load() }
+            } else {
+                let error = answer["error"] as? String ?? ""
+                self.tell("The links were not added", error.isEmpty ? (status == 0 ? "Cannot reach the backend" : "The backend answered with code \(status)") : error)
+            }
+        }
+    }
+
+    private func chooseDevice(_ devices: [[String: String]], for links: [String: String]) {
+        let alert = UIAlertController(title: "Send the links to", message: links["packageName"], preferredStyle: .alert)
+        for device in devices {
+            alert.addAction(UIAlertAction(title: device["name"], style: .default) { [weak self] _ in
+                var chosen = links
+                chosen["device"] = device["id"]
+                self?.add(links: chosen)
+            })
+        }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        (presentedViewController ?? self).present(alert, animated: true)
+    }
+
+    private func tell(_ title: String, _ message: String) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        (presentedViewController ?? self).present(alert, animated: true)
     }
 
     // New connection data from the page's settings: reload the interface from there.
@@ -314,6 +389,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             pendingPage = nil
             open(page: page)
         }
+        sendLinks()
     }
 
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
