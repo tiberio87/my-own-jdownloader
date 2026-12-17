@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Own JD</title>
+    <style>
+      :root { color-scheme: light dark; --text: #1f2328; --muted: #59636e; --border: #d0d7de; --card: #fff; }
+      @media (prefers-color-scheme: dark) { :root { --text: #e6edf3; --muted: #8b949e; --border: #30363d; --card: #161b22; } }
+      body { min-width: 300px; margin: 0; padding: 20px; box-sizing: border-box; background: var(--card); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
+      header { display: flex; align-items: center; gap: 12px; }
+      header img { width: 44px; height: 44px; }
+      strong { display: block; }
+      #detail { color: var(--muted); font-size: 0.9em; overflow-wrap: anywhere; }
+      #actions { display: grid; gap: 8px; margin-top: 16px; }
+      #actions:empty { display: none; }
+      button { padding: 12px 14px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+      button.primary { background: #10ac84; border-color: #10ac84; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon128.png" alt="" />
+      <div><strong id="title">Looking for links …</strong><span id="detail"></span></div>
+    </header>
+    <div id="actions"></div>
+    <script src="cnl-page.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

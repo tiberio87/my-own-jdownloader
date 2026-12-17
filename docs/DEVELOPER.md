@@ -385,7 +385,7 @@ can be inspected with Safari's Develop menu.
 | `App/Bridge.swift` | `window.Android` for the page |
 | `App/Lock.swift` | App lock (LocalAuthentication), lock screen and cover |
 | `ShareExtension/ShareViewController.swift` | Share target: sends to the chosen device, or lets the user pick one ("ask every time") |
-| `SafariExtension/` | Click'n'Load in Safari: manifest and background script; `SafariWebExtensionHandler.swift` sends to the backend. Safari on iOS sometimes stops starting the background script until the extension is switched off and on: the page then offers to hand the links to the app (`handover.js`, `myownjd://cnl`) |
+| `SafariExtension/` | Click'n'Load in Safari: manifest and background script; `SafariWebExtensionHandler.swift` sends to the backend. Safari on iOS sometimes stops starting the background script until the extension is switched off and on: the page then offers to hand the links to the app (`handover.js`, `myownjd://cnl`). `cnl-page.js` takes the links of Filecrypt's button from the folder page, without its helper tab; the extension's button (`popup.js`) does the same by hand and needs neither background nor content scripts |
 | `tools/safari-resources.sh` | Build phase: copies the Click'n'Load files of `extension/` into the Safari extension |
 | `tools/make-icon.sh` | Renders the app icon from `frontend/public/logo.svg` |
 
